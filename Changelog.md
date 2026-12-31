@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.4.0] - 2026-12-30
+
+### Added
+
+* **Temperature logging** (web and Android) with batch warnings when the latest reading is above 80°F or below 58°F, or final gravity is not lower than original gravity. New `/api/v1/temperature-logs/` endpoint.
+* **Reading a Hydrometer** guide (web and Android).
+* `/api/v1/ingredients/` endpoint.
+* Android: searchable ingredient picker, date pickers, secondary and bottling dates, and checklist toggles on the batch screen.
+
+### Changed
+
+* Android: deleting a batch, recipe or pantry item now asks for confirmation.
+* Android: checklist steps use the same labels as the web.
+* Upgrading: run migrations (the Docker entrypoint does this) and rebuild the APK.
+
+### Fixed
+
+* Editing a web recipe with additional ingredients crashed, and changes to them were not saved.
+* Web batch page calories were calculated for 8 oz but labelled 5 oz.
+
+---
+
 ## [2.3.0] - 2026-09-21
 
 ### Added
