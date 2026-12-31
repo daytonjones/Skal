@@ -1,7 +1,7 @@
 # apps/batches/forms.py
 
 from django import forms
-from .models import Batch, TastingNote
+from .models import Batch, TastingNote, TemperatureLog
 
 class BatchForm(forms.ModelForm):
     class Meta:
@@ -60,3 +60,8 @@ class TastingNoteForm(forms.ModelForm):
             'overall': forms.Textarea(attrs={'rows': 3}),
         }
 
+
+class TemperatureLogForm(forms.ModelForm):
+    class Meta:
+        model = TemperatureLog
+        fields = ['date', 'temperature', 'note']

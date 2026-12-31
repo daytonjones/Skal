@@ -50,6 +50,12 @@
         <span class="nav-label">Mead History</span>
       </a>
     </li>
+    <li>
+      <a href="{% url 'hydrometer' %}" {% if request.resolver_match.url_name == 'hydrometer' %}aria-current="page"{% endif %}>
+        <span class="nav-icon">🌡️</span>
+        <span class="nav-label">Hydrometer</span>
+      </a>
+    </li>
     {% if ai_enabled %}
     <li>
       <a href="{% url 'ai:chat' %}" {% if request.resolver_match.app_name == 'ai' %}aria-current="page"{% endif %}>

@@ -16,6 +16,7 @@ from apps.api.views.batches import (
     BatchViewSet,
     BottleConsumptionViewSet,
     TastingNoteViewSet,
+    TemperatureLogViewSet,
 )
 from apps.api.views.bjorn import ChatMessageListCreateView, SaveRecipeFromChatView
 
@@ -25,6 +26,7 @@ router.register("pantry", PantryItemViewSet, basename="pantry-item")
 router.register("batches", BatchViewSet, basename="batch")
 router.register("tasting-notes", TastingNoteViewSet, basename="tasting-note")
 router.register("bottle-consumption", BottleConsumptionViewSet, basename="bottle-consumption")
+router.register("temperature-logs", TemperatureLogViewSet, basename="temperature-log")
 router.register("batch-images", BatchImageViewSet, basename="batch-image")
 
 urlpatterns = [

@@ -51,6 +51,17 @@
     </div>
   </div>
 
+  {% with warnings=batch.warnings %}
+  {% if warnings %}
+  <div class="batch-warnings" role="alert">
+    <strong>⚠️ Check this batch</strong>
+    <ul>
+      {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% endwith %}
+
   <div style="margin-bottom:1.25rem;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
       <h2 style="margin:0;">Checklist</h2>
@@ -81,6 +92,58 @@
     <div style="font-size:0.875rem;line-height:1.6;white-space:pre-wrap;">{{ batch.notes }}</div>
   </div>
   {% endif %}
+
+  <!-- Temperature Log -->
+  <section class="temperature-log" style="margin:2rem 0;">
+    <h2>Temperature Log</h2>
+
+    {% if request.user == batch.user %}
+    <details class="log-temperature-details no-print" style="margin-bottom:1rem;">
+      <summary style="cursor:pointer;font-weight:600;">Log Temperature</summary>
+      <form method="post" action="{% url 'batches:add_temperature' batch.pk %}"
+            style="margin-top:1rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="temp-date">Date</label>
+          <input type="date" id="temp-date" name="date"
+                 value="{{ today|date:'Y-m-d' }}" required>
+        </div>
+        <div class="form-group">
+          <label for="temp-value">°F</label>
+          <input type="number" id="temp-value" name="temperature"
+                 min="32" max="120" step="0.1" required style="width:6rem;">
+        </div>
+        <div class="form-group">
+          <label for="temp-note">Note <small>(optional)</small></label>
+          <input type="text" id="temp-note" name="note" maxlength="200" style="width:16rem;">
+        </div>
+        <button type="submit" class="btn btn-secondary">Log</button>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if temperature_logs %}
+    <ul style="list-style:none;padding:0;margin:0;">
+      {% for entry in temperature_logs %}
+      <li style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding:0.35rem 0;border-bottom:1px solid var(--border);">
+        <span style="font-weight:600;">{{ entry.date }}</span>
+        &mdash; {{ entry.temperature }}°F
+        {% if entry.note %}<span style="color:var(--brown-700);">&middot; {{ entry.note }}</span>{% endif %}
+        {% if request.user == batch.user %}
+        <form method="post" action="{% url 'batches:delete_temperature' entry.pk %}" class="no-print" style="display:inline;margin:0 0 0 auto;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger" aria-label="Delete reading"
+                  style="padding:0.1rem 0.4rem;font-size:0.7rem;line-height:1;"
+                  onclick="return confirm('Remove this reading?')">×</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--brown-600);font-style:italic;">No temperature readings yet.</p>
+    {% endif %}
+  </section>
 
   <!-- Tasting Notes -->
   <section class="tasting-notes" style="margin:2rem 0;">

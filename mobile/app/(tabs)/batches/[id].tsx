@@ -12,13 +12,15 @@ import {
   useDeleteBatch,
 } from "../../../hooks/useBatches";
 import BatchChecklist from "../../../components/BatchChecklist";
+import BatchWarnings from "../../../components/BatchWarnings";
+import TemperatureLogSection from "../../../components/TemperatureLogSection";
 import { confirmDelete } from "../../../lib/confirm";
 import { firstErrorMessage } from "../../../lib/errors";
 
 export default function BatchDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const batchId = Number(id);
-  const { data: batch, isLoading, isError } = useBatch(batchId);
+  const { data: batch, isLoading } = useBatch(batchId);
   const { data: tastingNotes } = useTastingNotes(batchId);
   const { data: consumption } = useBottleConsumption(batchId);
   const { data: images } = useBatchImages(batchId);
@@ -38,7 +40,7 @@ export default function BatchDetailScreen() {
     );
   }
 
-  if (isError || !batch) {
+  if (!batch) {
     return (
       <>
         <Stack.Screen options={{ title: "Batch" }} />
@@ -79,6 +81,7 @@ export default function BatchDetailScreen() {
       <ScrollView contentContainerStyle={styles.container}>
       <Text variant="headlineMedium">{batch.name}</Text>
       <Chip style={styles.chip}>{batch.stage}</Chip>
+      <BatchWarnings warnings={batch.warnings} />
       <ProgressBar progress={batch.checklist_progress / 100} style={styles.progress} />
       <Text variant="bodyMedium">OG {batch.og}{batch.fg ? ` / FG ${batch.fg}` : ""}</Text>
       {batch.abv != null ? <Text variant="bodyMedium">ABV: {batch.abv}%</Text> : null}
@@ -88,6 +91,8 @@ export default function BatchDetailScreen() {
       {batch.notes ? <Text variant="bodyMedium" style={styles.section}>{batch.notes}</Text> : null}
 
       <BatchChecklist batch={batch} />
+
+      <TemperatureLogSection batchId={batchId} isOwner={batch.is_owner} />
 
       <List.Section title="Tasting notes">
         {(tastingNotes?.results ?? []).map((note) => (

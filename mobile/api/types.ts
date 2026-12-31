@@ -85,11 +85,13 @@ export interface Batch {
   checklist_progress: number;
   abv: number | null;
   bottles_remaining: number | null;
+  /** Computed by the server; older servers don't send it. */
+  warnings?: string[];
 }
 
 export type BatchInput = Omit<
   Batch,
-  "id" | "is_owner" | "stage" | "checklist_progress" | "abv" | "bottles_remaining"
+  "id" | "is_owner" | "stage" | "checklist_progress" | "abv" | "bottles_remaining" | "warnings"
 >;
 
 export interface TastingNote {
@@ -113,6 +115,17 @@ export interface BottleConsumption {
 }
 
 export type BottleConsumptionInput = Omit<BottleConsumption, "id">;
+
+export interface TemperatureLog {
+  id: number;
+  batch: number;
+  date: string;
+  /** Decimal string, °F. */
+  temperature: string;
+  note: string;
+}
+
+export type TemperatureLogInput = Omit<TemperatureLog, "id">;
 
 export interface BatchImage {
   id: number;

@@ -11,6 +11,11 @@ from apps.recipes.models import Recipe
 from PIL import Image
 
 
+# Fermentation temperature band (°F) outside which a batch is flagged.
+TEMPERATURE_WARNING_LOW = 58
+TEMPERATURE_WARNING_HIGH = 80
+
+
 def batch_image_upload_to(instance, filename):
     base, ext = os.path.splitext(filename)
     return f"batch_photos/user_{instance.batch.user_id}/batch_{instance.batch.id}/{base}{ext}"
@@ -125,6 +130,30 @@ class Batch(models.Model):
         return 'planned'
 
     @property
+    def warnings(self):
+        messages = []
+        if not self.bottled_done:
+            latest = self.temperature_logs.first()
+            if latest is not None:
+                temp = float(latest.temperature)
+                limit = None
+                if temp > TEMPERATURE_WARNING_HIGH:
+                    limit = f"above {TEMPERATURE_WARNING_HIGH}°F"
+                elif temp < TEMPERATURE_WARNING_LOW:
+                    limit = f"below {TEMPERATURE_WARNING_LOW}°F"
+                if limit:
+                    messages.append(
+                        f"Latest temperature reading of {temp:.1f}°F on "
+                        f"{latest.date} is {limit}."
+                    )
+        if self.fg is not None and self.og is not None and float(self.fg) >= float(self.og):
+            messages.append(
+                f"Final gravity ({float(self.fg):.3f}) is not lower than "
+                f"original gravity ({float(self.og):.3f})."
+            )
+        return messages
+
+    @property
     def checklist_progress(self):
         done = [
             self.create_must_done, self.pitch_yeast_done,
@@ -211,3 +240,18 @@ class BottleConsumption(models.Model):
     def __str__(self):
         return f"{self.quantity} bottle(s) on {self.date} from {self.batch}"
 
+
+class TemperatureLog(models.Model):
+    batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='temperature_logs')
+    date = models.DateField()
+    temperature = models.DecimalField(
+        "Temperature (°F)", max_digits=4, decimal_places=1,
+        validators=[MinValueValidator(32), MaxValueValidator(120)],
+    )
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['-date', '-id']
+
+    def __str__(self):
+        return f"{self.temperature}°F on {self.date} for {self.batch}"

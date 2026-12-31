@@ -1,6 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as batchesApi from "../api/batches";
-import type { BatchInput, TastingNoteInput, BottleConsumptionInput } from "../api/types";
+import type {
+  BatchInput,
+  TastingNoteInput,
+  BottleConsumptionInput,
+  TemperatureLogInput,
+} from "../api/types";
 
 export function useBatches(page = 1) {
   return useQuery({ queryKey: ["batches", "list", page], queryFn: () => batchesApi.listBatches(page) });
@@ -75,6 +80,38 @@ export function useCreateBottleConsumption(batchId: number) {
       queryClient.invalidateQueries({ queryKey: ["batches", "detail", batchId] });
     },
   });
+}
+
+export function useTemperatureLogs(batchId: number) {
+  return useInfiniteQuery({
+    queryKey: ["temperature-logs", batchId],
+    queryFn: ({ pageParam }) => batchesApi.listTemperatureLogs(batchId, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _pages, lastPageParam) => (lastPage.next ? lastPageParam + 1 : undefined),
+    enabled: !!batchId,
+  });
+}
+
+/** A reading changes both the log and the batch's server-computed warnings. */
+function useTemperatureLogMutation<T>(batchId: number, mutationFn: (input: T) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["temperature-logs", batchId] });
+      queryClient.invalidateQueries({ queryKey: ["batches", "detail", batchId] });
+    },
+  });
+}
+
+export function useCreateTemperatureLog(batchId: number) {
+  return useTemperatureLogMutation(batchId, (input: TemperatureLogInput) =>
+    batchesApi.createTemperatureLog(input)
+  );
+}
+
+export function useDeleteTemperatureLog(batchId: number) {
+  return useTemperatureLogMutation(batchId, (id: number) => batchesApi.deleteTemperatureLog(id));
 }
 
 export function useBatchImages(batchId: number) {

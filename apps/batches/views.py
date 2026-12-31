@@ -15,8 +15,8 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from datetime import date
 
-from .models import Batch, BatchImage, TastingNote, BottleConsumption
-from .forms import BatchForm, TastingNoteForm
+from .models import Batch, BatchImage, TastingNote, BottleConsumption, TemperatureLog
+from .forms import BatchForm, TastingNoteForm, TemperatureLogForm
 from apps.recipes.models import Recipe
 
 logger = logging.getLogger(__name__)
@@ -96,6 +96,7 @@ class BatchDetailView(LoginRequiredMixin, DetailView):
         ctx = super().get_context_data(**kwargs)
         ctx['images'] = self.object.images.all()
         ctx['tasting_notes'] = self.object.tasting_notes.all()
+        ctx['temperature_logs'] = self.object.temperature_logs.all()
         if self.object.fg is not None:
             og = float(self.object.og)
             fg = float(self.object.fg)
@@ -389,3 +390,30 @@ def delete_consumption(request, pk):
     messages.success(request, 'Consumption entry removed.')
     return redirect('batches:detail', pk=batch_pk)
 
+
+@login_required
+@require_POST
+def add_temperature(request, pk):
+    batch = get_object_or_404(Batch, pk=pk, user=request.user)
+    form = TemperatureLogForm(request.POST)
+    if form.is_valid():
+        entry = form.save(commit=False)
+        entry.batch = batch
+        entry.save()
+        messages.success(request, 'Temperature reading logged.')
+    else:
+        messages.error(
+            request,
+            'Invalid temperature reading. Enter a date and a temperature from 32 to 120°F.',
+        )
+    return redirect('batches:detail', pk=pk)
+
+
+@login_required
+@require_POST
+def delete_temperature(request, pk):
+    entry = get_object_or_404(TemperatureLog, pk=pk, batch__user=request.user)
+    batch_pk = entry.batch_id
+    entry.delete()
+    messages.success(request, 'Temperature reading removed.')
+    return redirect('batches:detail', pk=batch_pk)

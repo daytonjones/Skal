@@ -46,6 +46,7 @@ beforeEach(() => {
   api.listTastingNotes.mockResolvedValue(empty);
   api.listBottleConsumption.mockResolvedValue(empty);
   api.listBatchImages.mockResolvedValue(empty);
+  api.listTemperatureLogs.mockResolvedValue(empty);
 });
 afterEach(() => client.clear());
 
@@ -131,5 +132,15 @@ describe("batch delete", () => {
     const buttons = alert.mock.calls[0][2]!;
     await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
     await waitFor(() => expect(api.deleteBatch).toHaveBeenCalledWith(1));
+  });
+});
+
+describe("editing a batch", () => {
+  it("shows the warnings the server returns with the saved batch", async () => {
+    await renderScreen(makeBatch({ warnings: ["Old warning."] }));
+    saveReturns(makeBatch({ pitch_yeast_done: true, warnings: ["New warning."] }));
+    fireEvent.press(box("Pitch Yeast"));
+    await screen.findByText("New warning.");
+    expect(screen.queryByText("Old warning.")).toBeNull();
   });
 });
