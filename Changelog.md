@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 * Android: deleting a batch, recipe or pantry item now asks for confirmation.
 * Android: checklist steps use the same labels as the web.
 * Upgrading: run migrations (the Docker entrypoint does this) and rebuild the APK.
+* Android: the package name is now `org.gecko.skal`. It installs as a new app, so uninstall the old one and log in again.
 
 ### Fixed
 

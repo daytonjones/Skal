@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.skal.com"
+      "package": "org.gecko.skal"
     },
     "web": {
       "favicon": "./assets/favicon.png"
