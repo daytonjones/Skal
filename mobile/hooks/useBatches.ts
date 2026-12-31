@@ -26,9 +26,10 @@ export function useUpdateBatch(id: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: Partial<BatchInput>) => batchesApi.updateBatch(id, input),
-    onSuccess: () => {
+    onSuccess: (batch) => {
+      // Show the saved values right away, without waiting for the refetch.
+      queryClient.setQueryData(["batches", "detail", id], batch);
       queryClient.invalidateQueries({ queryKey: ["batches"] });
-      queryClient.invalidateQueries({ queryKey: ["batches", "detail", id] });
     },
   });
 }

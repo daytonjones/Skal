@@ -169,3 +169,8 @@ export interface Me {
   is_approved: boolean;
   notification_prefs: NotificationPrefs | null;
 }
+
+export interface IngredientInput {
+  name: string;
+  type: Ingredient["type"];
+}

@@ -4,6 +4,7 @@ import { Text, ActivityIndicator, Button, List, Chip, HelperText } from "react-n
 import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useRecipe, useCloneRecipe, useDeleteRecipe } from "../../../hooks/useRecipes";
 import { firstErrorMessage } from "../../../lib/errors";
+import { confirmDelete } from "../../../lib/confirm";
 
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,7 +85,9 @@ export default function RecipeDetailScreen() {
           <Button
             mode="outlined"
             textColor="red"
-            onPress={handleDelete}
+            onPress={() =>
+              confirmDelete("Delete recipe", `Delete "${recipe.name}"? This can't be undone.`, handleDelete)
+            }
             loading={deleteMutation.isPending}
             style={styles.button}
           >

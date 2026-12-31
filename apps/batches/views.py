@@ -100,7 +100,7 @@ class BatchDetailView(LoginRequiredMixin, DetailView):
             og = float(self.object.og)
             fg = float(self.object.fg)
             abv = (76.08 * (og - fg) / (1.775 - og)) * (fg / 0.794)
-            calories = ((abv / 100) * 0.789 * 7) * (8 * 29.5735)
+            calories = ((abv / 100) * 0.789 * 7) * (5 * 29.5735)
             ctx['abv'] = abv
             ctx['calories'] = calories
         ctx['today'] = date.today()

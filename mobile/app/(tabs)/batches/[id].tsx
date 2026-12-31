@@ -11,6 +11,8 @@ import {
   useUploadBatchImage,
   useDeleteBatch,
 } from "../../../hooks/useBatches";
+import BatchChecklist from "../../../components/BatchChecklist";
+import { confirmDelete } from "../../../lib/confirm";
 import { firstErrorMessage } from "../../../lib/errors";
 
 export default function BatchDetailScreen() {
@@ -85,6 +87,8 @@ export default function BatchDetailScreen() {
       ) : null}
       {batch.notes ? <Text variant="bodyMedium" style={styles.section}>{batch.notes}</Text> : null}
 
+      <BatchChecklist batch={batch} />
+
       <List.Section title="Tasting notes">
         {(tastingNotes?.results ?? []).map((note) => (
           <List.Item key={note.id} title={`${note.date} — ${note.score}/10`} description={note.overall} />
@@ -129,8 +133,15 @@ export default function BatchDetailScreen() {
           <Button
             mode="outlined"
             textColor="red"
-            onPress={handleDelete}
+            onPress={() =>
+              confirmDelete(
+                "Delete batch?",
+                `"${batch.name}" will be permanently deleted. This can't be undone.`,
+                handleDelete
+              )
+            }
             loading={deleteMutation.isPending}
+            disabled={deleteMutation.isPending}
             style={styles.button}
           >
             Delete

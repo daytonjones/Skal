@@ -7,6 +7,7 @@ from rest_framework_simplejwt.views import (
 
 from apps.api.views.auth import ApprovedTokenObtainPairView, MeView, RegisterView
 from apps.api.views.recipes import RecipeViewSet
+from apps.api.views.ingredients import IngredientListCreateView
 from apps.api.views.pantry import PantryItemViewSet
 from apps.api.views.yeast import YeastListAPIView
 from apps.api.views.version import VersionView
@@ -33,6 +34,7 @@ urlpatterns = [
     path("auth/token/logout/", TokenBlacklistView.as_view(), name="api-token-logout"),
     path("auth/register/", RegisterView.as_view(), name="api-register"),
     path("auth/me/", MeView.as_view(), name="api-me"),
+    path("ingredients/", IngredientListCreateView.as_view(), name="api-ingredients"),
     path("yeast/", YeastListAPIView.as_view(), name="api-yeast"),
     path("bjorn/messages/", ChatMessageListCreateView.as_view(), name="api-bjorn-messages"),
     path(

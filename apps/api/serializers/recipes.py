@@ -9,6 +9,15 @@ class IngredientSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "type"]
 
 
+class IngredientCreateSerializer(IngredientSerializer):
+    # Declared explicitly to drop the model's UniqueValidator: posting an
+    # existing name returns that ingredient instead of failing.
+    name = serializers.CharField(max_length=Ingredient._meta.get_field("name").max_length)
+    type = serializers.ChoiceField(
+        choices=Ingredient.TYPE_CHOICES, default=Ingredient.TYPE_ADDITIVE
+    )
+
+
 class RecipeIngredientSerializer(serializers.ModelSerializer):
     ingredient = IngredientSerializer(read_only=True)
     ingredient_id = serializers.PrimaryKeyRelatedField(

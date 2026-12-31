@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View, ScrollView, StyleSheet } from "react-native";
 import { TextInput, Button, Switch, Text, IconButton, HelperText } from "react-native-paper";
-import type { Recipe, RecipeInput, RecipeIngredientInput } from "../api/types";
+import type { Ingredient, Recipe, RecipeInput } from "../api/types";
+import IngredientPicker from "./IngredientPicker";
 import { firstErrorMessage } from "../lib/errors";
 
 interface Props {
@@ -10,14 +11,20 @@ interface Props {
   submitLabel: string;
 }
 
+interface IngredientRow {
+  ingredient: Ingredient | null;
+  quantity: string;
+  order: number;
+}
+
 export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [batchSize, setBatchSize] = useState(initial?.batch_size ?? "5.0");
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
   const [isPublic, setIsPublic] = useState(initial?.is_public ?? false);
-  const [ingredients, setIngredients] = useState<RecipeIngredientInput[]>(
+  const [ingredients, setIngredients] = useState<IngredientRow[]>(
     initial?.recipe_ingredients.map((ri) => ({
-      ingredient_id: ri.ingredient.id,
+      ingredient: ri.ingredient,
       quantity: ri.quantity,
       order: ri.order,
     })) ?? []
@@ -26,10 +33,10 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   function addIngredientRow() {
-    setIngredients((prev) => [...prev, { ingredient_id: 0, quantity: "", order: prev.length }]);
+    setIngredients((prev) => [...prev, { ingredient: null, quantity: "", order: prev.length }]);
   }
 
-  function updateIngredient(index: number, patch: Partial<RecipeIngredientInput>) {
+  function updateIngredient(index: number, patch: Partial<IngredientRow>) {
     setIngredients((prev) => prev.map((ing, i) => (i === index ? { ...ing, ...patch } : ing)));
   }
 
@@ -38,6 +45,10 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
   }
 
   async function handleSubmit() {
+    if (ingredients.some((row) => !row.ingredient && row.quantity.trim())) {
+      setError("Choose an ingredient for every row with a quantity, or remove the row.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -46,7 +57,9 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
         batch_size: batchSize,
         instructions,
         is_public: isPublic,
-        recipe_ingredients: ingredients.filter((ing) => ing.ingredient_id > 0),
+        recipe_ingredients: ingredients.flatMap(({ ingredient, quantity, order }) =>
+          ingredient ? [{ ingredient_id: ingredient.id, quantity, order }] : []
+        ),
       });
     } catch (err) {
       setError(firstErrorMessage(err));
@@ -56,7 +69,7 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <TextInput mode="outlined" label="Name" value={name} onChangeText={setName} style={styles.input} />
       <TextInput
         mode="outlined"
@@ -83,13 +96,10 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
       <Text variant="titleMedium" style={styles.sectionTitle}>Ingredients</Text>
       {ingredients.map((ing, index) => (
         <View key={index} style={styles.ingredientRow}>
-          <TextInput
-            mode="outlined"
-            label="Ingredient ID"
-            value={ing.ingredient_id ? String(ing.ingredient_id) : ""}
-            onChangeText={(v) => updateIngredient(index, { ingredient_id: Number(v) || 0 })}
-            keyboardType="number-pad"
-            style={styles.ingredientIdInput}
+          <IngredientPicker
+            value={ing.ingredient}
+            onChange={(ingredient) => updateIngredient(index, { ingredient })}
+            style={styles.ingredientPicker}
           />
           <TextInput
             mode="outlined"
@@ -97,8 +107,9 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
             value={ing.quantity}
             onChangeText={(v) => updateIngredient(index, { quantity: v })}
             style={styles.ingredientQtyInput}
+            testID="ingredient-quantity"
           />
-          <IconButton icon="delete" onPress={() => removeIngredient(index)} />
+          <IconButton icon="delete" accessibilityLabel="Remove ingredient" onPress={() => removeIngredient(index)} />
         </View>
       ))}
       <Button mode="text" onPress={addIngredientRow}>Add ingredient</Button>
@@ -117,7 +128,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   sectionTitle: { marginBottom: 8 },
   ingredientRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  ingredientIdInput: { flex: 1, marginRight: 8 },
-  ingredientQtyInput: { flex: 2 },
+  ingredientPicker: { flex: 2, marginRight: 8 },
+  ingredientQtyInput: { flex: 1 },
   submit: { marginTop: 24 },
 });

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ScrollView, View, StyleSheet } from "react-native";
 import { TextInput, Button, Switch, Text, HelperText } from "react-native-paper";
 import type { Batch, BatchInput } from "../api/types";
+import DateField from "./DateField";
+import { CHECKLIST_STEPS, checklistPatch } from "../lib/checklist";
 import { firstErrorMessage } from "../lib/errors";
 
 interface Props {
@@ -10,23 +12,14 @@ interface Props {
   submitLabel: string;
 }
 
-const CHECKLIST_STEPS: Array<{ key: keyof BatchInput & string; label: string }> = [
-  { key: "create_must_done", label: "Create must" },
-  { key: "pitch_yeast_done", label: "Pitch yeast" },
-  { key: "fo_24h_done", label: "24h fermentation check" },
-  { key: "fo_48h_done", label: "48h fermentation check" },
-  { key: "fo_72h_done", label: "72h fermentation check" },
-  { key: "fo_1_3_break_done", label: "1/3 break" },
-  { key: "rack_secondary_done", label: "Rack to secondary" },
-  { key: "bottled_done", label: "Bottled" },
-];
-
 export default function BatchForm({ initial, onSubmit, submitLabel }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [batchSize, setBatchSize] = useState(initial?.batch_size ?? "5.0");
   const [og, setOg] = useState(initial?.og ?? "");
   const [fg, setFg] = useState(initial?.fg ?? "");
   const [primaryDate, setPrimaryDate] = useState(initial?.primary_date ?? "");
+  const [secondaryDate, setSecondaryDate] = useState(initial?.secondary_date ?? "");
+  const [bottlingDate, setBottlingDate] = useState(initial?.bottling_date ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [bottleCount, setBottleCount] = useState(
     initial?.bottle_count != null ? String(initial.bottle_count) : ""
@@ -34,12 +27,20 @@ export default function BatchForm({ initial, onSubmit, submitLabel }: Props) {
   const [storageLocation, setStorageLocation] = useState(initial?.storage_location ?? "");
   const [isPublic, setIsPublic] = useState(initial?.is_public ?? false);
   const [checklist, setChecklist] = useState<Record<string, boolean>>(
-    Object.fromEntries(CHECKLIST_STEPS.map((s) => [s.key, (initial as any)?.[s.key] ?? false]))
+    Object.fromEntries(CHECKLIST_STEPS.map((s) => [s.key, initial?.[`${s.key}_done`] ?? false]))
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
+    if (!primaryDate) {
+      setError("Primary date is required.");
+      return;
+    }
+    // Only toggled steps get a new (or cleared) date; the rest keep theirs.
+    const checklistChanges = CHECKLIST_STEPS.filter(
+      (s) => checklist[s.key] !== (initial?.[`${s.key}_done`] ?? false)
+    ).map((s) => checklistPatch(s.key, checklist[s.key]));
     setSubmitting(true);
     setError(null);
     try {
@@ -49,11 +50,14 @@ export default function BatchForm({ initial, onSubmit, submitLabel }: Props) {
         og,
         fg: fg || null,
         primary_date: primaryDate,
+        secondary_date: secondaryDate || null,
+        bottling_date: bottlingDate || null,
         notes,
         bottle_count: bottleCount ? Number(bottleCount) : null,
         storage_location: storageLocation,
         is_public: isPublic,
-        ...checklist,
+        ...Object.fromEntries(CHECKLIST_STEPS.map((s) => [`${s.key}_done`, checklist[s.key]])),
+        ...Object.assign({}, ...checklistChanges),
       } as Partial<BatchInput>);
     } catch (err) {
       setError(firstErrorMessage(err));
@@ -75,13 +79,9 @@ export default function BatchForm({ initial, onSubmit, submitLabel }: Props) {
       />
       <TextInput mode="outlined" label="OG" value={og} onChangeText={setOg} keyboardType="decimal-pad" style={styles.input} />
       <TextInput mode="outlined" label="FG (optional)" value={fg} onChangeText={setFg} keyboardType="decimal-pad" style={styles.input} />
-      <TextInput
-        mode="outlined"
-        label="Primary date (YYYY-MM-DD)"
-        value={primaryDate}
-        onChangeText={setPrimaryDate}
-        style={styles.input}
-      />
+      <DateField label="Primary date" value={primaryDate} onChange={setPrimaryDate} />
+      <DateField label="Secondary date" value={secondaryDate} onChange={setSecondaryDate} clearable />
+      <DateField label="Bottling date" value={bottlingDate} onChange={setBottlingDate} clearable />
       <TextInput mode="outlined" label="Notes" value={notes} onChangeText={setNotes} multiline style={styles.input} />
       <TextInput
         mode="outlined"
@@ -108,6 +108,7 @@ export default function BatchForm({ initial, onSubmit, submitLabel }: Props) {
         <View key={step.key} style={styles.row}>
           <Text>{step.label}</Text>
           <Switch
+            accessibilityLabel={step.label}
             value={checklist[step.key]}
             onValueChange={(v) => setChecklist((prev) => ({ ...prev, [step.key]: v }))}
           />

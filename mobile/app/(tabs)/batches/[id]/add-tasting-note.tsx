@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet } from "react-native";
 import { TextInput, Button, Text, HelperText } from "react-native-paper";
 import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useCreateTastingNote } from "../../../../hooks/useBatches";
+import DateField from "../../../../components/DateField";
 import { firstErrorMessage } from "../../../../lib/errors";
 
 export default function AddTastingNoteScreen() {
@@ -18,6 +19,10 @@ export default function AddTastingNoteScreen() {
 
   async function handleSubmit() {
     setError(null);
+    if (!date) {
+      setError("Date is required.");
+      return;
+    }
     try {
       await createMutation.mutateAsync({
         batch: batchId,
@@ -38,7 +43,7 @@ export default function AddTastingNoteScreen() {
       <Stack.Screen options={{ title: "Tasting Note" }} />
       <ScrollView contentContainerStyle={styles.container}>
       <Text variant="titleMedium" style={styles.title}>New tasting note</Text>
-      <TextInput mode="outlined" label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} style={styles.input} />
+      <DateField label="Date" value={date} onChange={setDate} />
       <TextInput mode="outlined" label="Aroma" value={aroma} onChangeText={setAroma} style={styles.input} />
       <TextInput mode="outlined" label="Flavor" value={flavor} onChangeText={setFlavor} style={styles.input} />
       <TextInput mode="outlined" label="Overall" value={overall} onChangeText={setOverall} style={styles.input} />
