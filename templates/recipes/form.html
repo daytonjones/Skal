@@ -80,13 +80,13 @@
       <tbody id="ingredient-rows">
         {% for subform in ingredient_formset %}
           <tr>
-            <td style="padding:0.35rem 0.5rem;">{{ subform.ingredient_name.errors }}{{ subform.ingredient_name }}</td>
+            <td style="padding:0.35rem 0.5rem;">{% for hidden in subform.hidden_fields %}{{ hidden }}{% endfor %}{{ subform.non_field_errors }}{{ subform.ingredient_name.errors }}{{ subform.ingredient_name }}</td>
             <td style="padding:0.35rem 0.5rem;">{{ subform.quantity.errors }}{{ subform.quantity }}</td>
             <td style="padding:0.35rem 0.5rem;text-align:center;">{{ subform.DELETE }}</td>
           </tr>
         {% endfor %}
         <tr id="empty-form-row" style="display:none;">
-          <td style="padding:0.35rem 0.5rem;">{{ ingredient_formset.empty_form.ingredient_name }}</td>
+          <td style="padding:0.35rem 0.5rem;">{% for hidden in ingredient_formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}{{ ingredient_formset.empty_form.ingredient_name }}</td>
           <td style="padding:0.35rem 0.5rem;">{{ ingredient_formset.empty_form.quantity }}</td>
           <td style="padding:0.35rem 0.5rem;text-align:center;">{{ ingredient_formset.empty_form.DELETE }}</td>
         </tr>

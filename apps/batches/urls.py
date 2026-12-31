@@ -14,6 +14,8 @@ from .views import (
     CellarView,
     add_consumption,
     delete_consumption,
+    add_temperature,
+    delete_temperature,
 )
 
 app_name = "batches"
@@ -35,5 +37,8 @@ urlpatterns = [
 
     path('<int:pk>/consume/', add_consumption, name='add_consumption'),
     path('consumption/<int:pk>/delete/', delete_consumption, name='delete_consumption'),
+
+    path('<int:pk>/temperature/', add_temperature, name='add_temperature'),
+    path('temperature/<int:pk>/delete/', delete_temperature, name='delete_temperature'),
 ]
 

@@ -44,6 +44,30 @@ class RecipeForm(forms.ModelForm):
         help_text='Allow others to view this recipe'
     )
 
+    PRIMARY_SLOTS = ('honey', 'water', 'yeast')
+
+    def __init__(self, *args, optional_slots=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.optional_slots = tuple(optional_slots)
+        for slot in self.optional_slots:
+            self.fields[slot].required = False
+            self.fields[f'{slot}_quantity'].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        for slot in self.optional_slots:
+            pair = (slot, f'{slot}_quantity')
+            # A field that already failed validation is absent from cleaned.
+            if any(field in self.errors for field in pair):
+                continue
+            filled = [cleaned.get(field) not in (None, '') for field in pair]
+            if filled[0] != filled[1]:
+                self.add_error(
+                    pair[filled.index(False)],
+                    'Enter both a name and a quantity, or leave both blank.',
+                )
+        return cleaned
+
     class Meta:
         model = Recipe
         fields = [
@@ -76,8 +100,14 @@ class RecipeIngredientForm(forms.ModelForm):
         # on edit, prefill the ingredient_name
         if self.instance.pk and self.instance.ingredient:
             self.fields['ingredient_name'].initial = self.instance.ingredient.name
+            # Rows saved elsewhere may have no quantity; don't block editing.
+            if not self.instance.quantity:
+                self.fields['quantity'].required = False
 
     def save(self, commit=True):
+        # Keep the existing ingredient unless the name itself was edited.
+        if self.instance.pk and 'ingredient_name' not in self.changed_data:
+            return super().save(commit=commit)
         name = self.cleaned_data.get('ingredient_name', '').strip()
         try:
             ingredient = Ingredient.objects.get(name__iexact=name)

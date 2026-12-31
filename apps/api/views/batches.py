@@ -12,8 +12,15 @@ from apps.api.serializers.batches import (
     BatchSerializer,
     BottleConsumptionSerializer,
     TastingNoteSerializer,
+    TemperatureLogSerializer,
 )
-from apps.batches.models import Batch, BatchImage, BottleConsumption, TastingNote
+from apps.batches.models import (
+    Batch,
+    BatchImage,
+    BottleConsumption,
+    TastingNote,
+    TemperatureLog,
+)
 
 
 def _filter_by_batch(request, queryset):
@@ -61,6 +68,18 @@ class BottleConsumptionViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         qs = BottleConsumption.objects.filter(
+            db_models.Q(batch__user=user) | db_models.Q(batch__is_public=True)
+        ).distinct()
+        return _filter_by_batch(self.request, qs)
+
+
+class TemperatureLogViewSet(viewsets.ModelViewSet):
+    serializer_class = TemperatureLogSerializer
+    permission_classes = [permissions.IsAuthenticated, IsApproved, IsBatchOwnerOrPublicReadOnly]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = TemperatureLog.objects.filter(
             db_models.Q(batch__user=user) | db_models.Q(batch__is_public=True)
         ).distinct()
         return _filter_by_batch(self.request, qs)

@@ -8,6 +8,8 @@ import type {
   BottleConsumption,
   BottleConsumptionInput,
   BatchImage,
+  TemperatureLog,
+  TemperatureLogInput,
 } from "./types";
 
 export function listBatches(page = 1): Promise<Paginated<Batch>> {
@@ -56,6 +58,21 @@ export function createBottleConsumption(input: BottleConsumptionInput): Promise<
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function listTemperatureLogs(batchId: number, page = 1): Promise<Paginated<TemperatureLog>> {
+  return apiFetch<Paginated<TemperatureLog>>(`/api/v1/temperature-logs/?batch=${batchId}&page=${page}`);
+}
+
+export function createTemperatureLog(input: TemperatureLogInput): Promise<TemperatureLog> {
+  return apiFetch<TemperatureLog>("/api/v1/temperature-logs/", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteTemperatureLog(id: number): Promise<void> {
+  return apiFetch<void>(`/api/v1/temperature-logs/${id}/`, { method: "DELETE" });
 }
 
 export function listBatchImages(batchId: number): Promise<Paginated<BatchImage>> {

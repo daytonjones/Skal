@@ -1,7 +1,13 @@
 from django.db import models as db_models
 from rest_framework import serializers
 
-from apps.batches.models import Batch, BatchImage, BottleConsumption, TastingNote
+from apps.batches.models import (
+    Batch,
+    BatchImage,
+    BottleConsumption,
+    TastingNote,
+    TemperatureLog,
+)
 from apps.recipes.models import Recipe
 
 
@@ -11,6 +17,7 @@ class BatchSerializer(serializers.ModelSerializer):
     abv = serializers.ReadOnlyField()
     bottles_remaining = serializers.ReadOnlyField()
     is_owner = serializers.SerializerMethodField()
+    warnings = serializers.ReadOnlyField()
 
     class Meta:
         model = Batch
@@ -27,6 +34,7 @@ class BatchSerializer(serializers.ModelSerializer):
             "bottled_done", "bottled_date", "bottled_note",
             "bottle_count", "storage_location",
             "stage", "checklist_progress", "abv", "bottles_remaining", "is_owner",
+            "warnings",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -62,6 +70,18 @@ class BottleConsumptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = BottleConsumption
         fields = ["id", "batch", "date", "quantity", "notes"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request is not None:
+            self.fields["batch"].queryset = Batch.objects.filter(user=request.user)
+
+
+class TemperatureLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TemperatureLog
+        fields = ["id", "batch", "date", "temperature", "note"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

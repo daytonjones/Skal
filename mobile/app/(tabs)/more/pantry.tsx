@@ -4,12 +4,15 @@ import { Text, List, IconButton, TextInput, Button, ActivityIndicator, HelperTex
 import { Stack } from "expo-router";
 import { usePantry, useCreatePantryItem, useDeletePantryItem } from "../../../hooks/usePantry";
 import { firstErrorMessage } from "../../../lib/errors";
+import { confirmDelete } from "../../../lib/confirm";
+import IngredientPicker from "../../../components/IngredientPicker";
+import type { Ingredient, PantryItem } from "../../../api/types";
 
 export default function PantryScreen() {
   const { data, isLoading, isError } = usePantry();
   const createMutation = useCreatePantryItem();
   const deleteMutation = useDeletePantryItem();
-  const [ingredientId, setIngredientId] = useState("");
+  const [ingredient, setIngredient] = useState<Ingredient | null>(null);
   const [quantity, setQuantity] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -36,19 +39,29 @@ export default function PantryScreen() {
   }
 
   async function handleAdd() {
-    if (!ingredientId) return;
+    if (!ingredient) {
+      setError("Choose an ingredient first.");
+      return;
+    }
     setError(null);
     try {
       await createMutation.mutateAsync({
-        ingredient_id: Number(ingredientId),
+        ingredient_id: ingredient.id,
         quantity,
         notes: "",
       });
-      setIngredientId("");
+      setIngredient(null);
       setQuantity("");
     } catch (err) {
       setError(firstErrorMessage(err));
     }
+  }
+
+  function handleDelete(item: PantryItem) {
+    confirmDelete("Delete pantry item", `Remove ${item.ingredient.name} from your pantry?`, () => {
+      setError(null);
+      deleteMutation.mutate(item.id, { onError: (err) => setError(firstErrorMessage(err)) });
+    });
   }
 
   return (
@@ -63,7 +76,11 @@ export default function PantryScreen() {
             title={item.ingredient.name}
             description={item.quantity}
             right={() => (
-              <IconButton icon="delete" onPress={() => deleteMutation.mutate(item.id)} />
+              <IconButton
+                icon="delete"
+                accessibilityLabel={`Delete ${item.ingredient.name}`}
+                onPress={() => handleDelete(item)}
+              />
             )}
           />
         )}
@@ -71,13 +88,13 @@ export default function PantryScreen() {
       />
       {error ? <HelperText type="error">{error}</HelperText> : null}
       <View style={styles.addRow}>
-        <TextInput
-          mode="outlined"
-          label="Ingredient ID"
-          value={ingredientId}
-          onChangeText={setIngredientId}
-          keyboardType="number-pad"
-          style={styles.idInput}
+        <IngredientPicker
+          value={ingredient}
+          onChange={(picked) => {
+            setIngredient(picked);
+            setError(null);
+          }}
+          style={styles.picker}
         />
         <TextInput
           mode="outlined"
@@ -100,6 +117,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   empty: { textAlign: "center", marginTop: 32 },
   addRow: { flexDirection: "row", alignItems: "center", padding: 12, gap: 8 },
-  idInput: { flex: 1 },
+  picker: { flex: 1 },
   qtyInput: { flex: 1 },
 });

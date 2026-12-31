@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import { TextInput, Button, Text, HelperText } from "react-native-paper";
 import { useLocalSearchParams, router, Stack } from "expo-router";
 import { useCreateBottleConsumption } from "../../../../hooks/useBatches";
+import DateField from "../../../../components/DateField";
 import { firstErrorMessage } from "../../../../lib/errors";
 
 export default function AddConsumptionScreen() {
@@ -16,6 +17,10 @@ export default function AddConsumptionScreen() {
 
   async function handleSubmit() {
     setError(null);
+    if (!date) {
+      setError("Date is required.");
+      return;
+    }
     try {
       await createMutation.mutateAsync({
         batch: batchId,
@@ -34,7 +39,7 @@ export default function AddConsumptionScreen() {
       <Stack.Screen options={{ title: "Log Consumption" }} />
       <ScrollView contentContainerStyle={styles.container}>
       <Text variant="titleMedium" style={styles.title}>Log bottle consumption</Text>
-      <TextInput mode="outlined" label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} style={styles.input} />
+      <DateField label="Date" value={date} onChange={setDate} />
       <TextInput
         mode="outlined"
         label="Quantity"

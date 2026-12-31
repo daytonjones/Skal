@@ -9,6 +9,15 @@ class IngredientSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "type"]
 
 
+class IngredientCreateSerializer(IngredientSerializer):
+    # Declared explicitly to drop the model's UniqueValidator: posting an
+    # existing name returns that ingredient instead of failing.
+    name = serializers.CharField(max_length=Ingredient._meta.get_field("name").max_length)
+    type = serializers.ChoiceField(
+        choices=Ingredient.TYPE_CHOICES, default=Ingredient.TYPE_ADDITIVE
+    )
+
+
 class RecipeIngredientSerializer(serializers.ModelSerializer):
     ingredient = IngredientSerializer(read_only=True)
     ingredient_id = serializers.PrimaryKeyRelatedField(
@@ -47,8 +56,11 @@ class RecipeSerializer(serializers.ModelSerializer):
         return instance
 
     def _sync_ingredients(self, recipe, ingredients_data):
-        for item in ingredients_data:
-            RecipeIngredient.objects.create(recipe=recipe, **item)
+        # Store a unique 0..n-1 order. sorted() is stable, so ties keep the
+        # order they were submitted in.
+        ordered = sorted(ingredients_data, key=lambda item: item.get("order", 0))
+        for index, item in enumerate(ordered):
+            RecipeIngredient.objects.create(recipe=recipe, **{**item, "order": index})
 
     def get_is_owner(self, obj):
         request = self.context.get("request")

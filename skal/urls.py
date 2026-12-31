@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.auth.decorators import login_required
 from django.urls import path, include, re_path
 from django.views.generic import TemplateView
 from django.conf import settings
@@ -14,6 +15,12 @@ urlpatterns = [
 
     path("info/",  TemplateView.as_view(template_name="info.html"),  name="info"),
     path("about/", TemplateView.as_view(template_name="about.html"), name="about"),
+
+    path(
+        "hydrometer/",
+        login_required(TemplateView.as_view(template_name="hydrometer.html")),
+        name="hydrometer",
+    ),
 
     path("yeast/", YeastListView.as_view(), name="yeast"),
     path("cellar/", CellarView.as_view(), name="cellar"),
