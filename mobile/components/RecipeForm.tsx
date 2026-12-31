@@ -57,9 +57,10 @@ export default function RecipeForm({ initial, onSubmit, submitLabel }: Props) {
         batch_size: batchSize,
         instructions,
         is_public: isPublic,
-        recipe_ingredients: ingredients.flatMap(({ ingredient, quantity, order }) =>
-          ingredient ? [{ ingredient_id: ingredient.id, quantity, order }] : []
-        ),
+        recipe_ingredients: ingredients
+          .flatMap(({ ingredient, quantity }) => (ingredient ? [{ ingredient_id: ingredient.id, quantity }] : []))
+          // Number by position: after a removal, stored order values can collide or leave gaps.
+          .map((row, order) => ({ ...row, order })),
       });
     } catch (err) {
       setError(firstErrorMessage(err));

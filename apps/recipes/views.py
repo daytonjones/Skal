@@ -1,13 +1,15 @@
 # apps/recipes/views.py
 
 import random
-from decimal import Decimal
+import re
 from django.urls import reverse_lazy
 from django.views.generic import (
     ListView, DetailView, CreateView, UpdateView, DeleteView
 )
 from django.http import HttpResponseRedirect, Http404
-from django.db import models
+from django.utils.functional import cached_property
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -16,6 +18,71 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import Recipe, Ingredient, RecipeIngredient
 from .forms import RecipeForm, RecipeIngredientFormSet
 from apps.pantry.models import PantryItem
+
+
+PRIMARY_UNITS = {'honey': 'lbs', 'water': 'gal'}
+INGREDIENT_TYPES = {
+    'honey': Ingredient.TYPE_HONEY,
+    'water': Ingredient.TYPE_ADDITIVE,
+    'yeast': Ingredient.TYPE_YEAST,
+}
+
+
+def _slot_value(slot, quantity):
+    """The form value for a stored quantity, or None if the slot can't hold it."""
+    unit = PRIMARY_UNITS.get(slot)
+    if unit:
+        quantity = re.sub(rf'\s*{unit}\s*$', '', quantity, flags=re.IGNORECASE)
+    try:
+        return RecipeForm.base_fields[f'{slot}_quantity'].clean(quantity)
+    except ValidationError:
+        return None
+
+
+def _primary_rows(recipe):
+    """
+    Pick the rows shown in the honey/water/yeast fields, by what they are
+    rather than by position. Returns {slot: (row, form_value)}; every other
+    row belongs in the additional-ingredients formset.
+    """
+    matchers = {
+        'honey': lambda ing: ing.type == Ingredient.TYPE_HONEY,
+        'water': lambda ing: re.search(r'\bwater\b', ing.name, re.IGNORECASE),
+        'yeast': lambda ing: ing.type == Ingredient.TYPE_YEAST,
+    }
+    rows = list(
+        recipe.recipeingredient_set.select_related('ingredient').order_by('order', 'id')
+    )
+    slots = {}
+    taken = set()
+    for slot, matches in matchers.items():
+        for row in rows:
+            if row.pk in taken or not matches(row.ingredient):
+                continue
+            value = _slot_value(slot, row.quantity)
+            if value is not None:
+                slots[slot] = (row, value)
+                taken.add(row.pk)
+                break
+    return slots
+
+
+def _primary_quantity(slot, value):
+    unit = PRIMARY_UNITS.get(slot)
+    return f'{value} {unit}' if unit else value
+
+
+def _primary_ingredient(slot, name):
+    ingredient, _ = Ingredient.objects.get_or_create(
+        name=name, defaults={'type': INGREDIENT_TYPES[slot]}
+    )
+    return ingredient
+
+
+def _renumber(rows):
+    for index, row in enumerate(rows):
+        row.order = index
+    RecipeIngredient.objects.bulk_update(rows, ['order'])
 
 
 class RecipeListView(LoginRequiredMixin, ListView):
@@ -116,46 +183,24 @@ class RecipeCreateView(LoginRequiredMixin, CreateView):
             self.get_context_data(form=form, ingredient_formset=formset)
         )
 
+    @transaction.atomic
     def _save_and_redirect(self, form, formset):
         self.object = form.save(commit=False)
         self.object.user = self.request.user
         self.object.save()
 
-        honey_obj, _ = Ingredient.objects.get_or_create(
-            name=form.cleaned_data['honey'],
-            defaults={'type': Ingredient.TYPE_HONEY}
-        )
-        RecipeIngredient.objects.create(
-            recipe=self.object,
-            ingredient=honey_obj,
-            quantity=f"{form.cleaned_data['honey_quantity']} lbs",
-            order=0
-        )
-
-        water_obj, _ = Ingredient.objects.get_or_create(
-            name=form.cleaned_data['water'],
-            defaults={'type': Ingredient.TYPE_ADDITIVE}
-        )
-        RecipeIngredient.objects.create(
-            recipe=self.object,
-            ingredient=water_obj,
-            quantity=f"{form.cleaned_data['water_quantity']} gal",
-            order=1
-        )
-
-        yeast_obj, _ = Ingredient.objects.get_or_create(
-            name=form.cleaned_data['yeast'],
-            defaults={'type': Ingredient.TYPE_YEAST}
-        )
-        RecipeIngredient.objects.create(
-            recipe=self.object,
-            ingredient=yeast_obj,
-            quantity=form.cleaned_data['yeast_quantity'],
-            order=2
-        )
+        primaries = [
+            RecipeIngredient.objects.create(
+                recipe=self.object,
+                ingredient=_primary_ingredient(slot, form.cleaned_data[slot]),
+                quantity=_primary_quantity(slot, form.cleaned_data[f'{slot}_quantity']),
+            )
+            for slot in RecipeForm.PRIMARY_SLOTS
+        ]
 
         formset.instance = self.object
         formset.save()
+        _renumber(primaries + formset.new_objects)
 
         messages.success(self.request, f'Recipe "{self.object.name}" created.')
         return HttpResponseRedirect(self.get_success_url())
@@ -172,45 +217,38 @@ class RecipeUpdateView(LoginRequiredMixin, UpdateView):
     def get_queryset(self):
         return Recipe.objects.filter(user=self.request.user)
 
+    @cached_property
+    def primary_rows(self):
+        return _primary_rows(self.object)
+
     def get_initial(self):
         initial = super().get_initial()
-        ris = list(self.object.recipeingredient_set.order_by('order'))
-        if len(ris) > 0:
-            initial['honey'] = ris[0].ingredient.name
-            try:
-                initial['honey_quantity'] = Decimal(ris[0].quantity.replace(' lbs',''))
-            except Exception:
-                pass
-        if len(ris) > 1:
-            initial['water'] = ris[1].ingredient.name
-            try:
-                initial['water_quantity'] = Decimal(ris[1].quantity.replace(' gal',''))
-            except Exception:
-                pass
-        if len(ris) > 2:
-            initial['yeast'] = ris[2].ingredient.name
-            initial['yeast_quantity'] = ris[2].quantity
+        for slot, (row, value) in self.primary_rows.items():
+            initial[slot] = row.ingredient.name
+            initial[f'{slot}_quantity'] = value
         return initial
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['optional_slots'] = [
+            slot for slot in RecipeForm.PRIMARY_SLOTS if slot not in self.primary_rows
+        ]
+        return kwargs
+
+    def get_formset(self, data=None):
+        primary_pks = [row.pk for row, _ in self.primary_rows.values()]
+        return RecipeIngredientFormSet(
+            data,
+            instance=self.object,
+            queryset=self.object.recipeingredient_set
+            .exclude(pk__in=primary_pks)
+            .order_by('order', 'id'),
+        )
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
-
-        if 'ingredient_formset' in kwargs:
-            formset = kwargs['ingredient_formset']
-        else:
-            qs = self.object.recipeingredient_set.filter(order__gte=3)
-            if self.request.POST:
-                formset = RecipeIngredientFormSet(
-                    self.request.POST,
-                    instance=self.object,
-                    queryset=qs
-                )
-            else:
-                formset = RecipeIngredientFormSet(
-                    instance=self.object,
-                    queryset=qs
-                )
-        data['ingredient_formset'] = formset
+        if 'ingredient_formset' not in kwargs:
+            data['ingredient_formset'] = self.get_formset()
 
         honey_qs = Ingredient.objects.filter(
             type=Ingredient.TYPE_HONEY
@@ -234,44 +272,49 @@ class RecipeUpdateView(LoginRequiredMixin, UpdateView):
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
         form = self.get_form()
-        formset = RecipeIngredientFormSet(request.POST, instance=self.object)
+        formset = self.get_formset(request.POST)
         if form.is_valid() and formset.is_valid():
-            self.object = form.save()
-            self._update_primary_ingredients(form)
-            formset.instance = self.object
-            formset.save()
+            self._save(form, formset)
             messages.success(self.request, f'Recipe "{self.object.name}" updated.')
             return HttpResponseRedirect(self.get_success_url())
         return self.render_to_response(
             self.get_context_data(form=form, ingredient_formset=formset)
         )
 
-    def _update_primary_ingredients(self, form):
+    @transaction.atomic
+    def _save(self, form, formset):
+        self.object = form.save()
+        primaries = self._save_primary_ingredients(form)
+        formset.instance = self.object
+        formset.save()
+
+        placed = {row.pk for row in primaries + formset.new_objects}
+        extras = self.object.recipeingredient_set.exclude(pk__in=placed).order_by('order', 'id')
+        _renumber(primaries + list(extras) + formset.new_objects)
+
+    def _save_primary_ingredients(self, form):
         cd = form.cleaned_data
-
-        honey_obj, _ = Ingredient.objects.get_or_create(
-            name=cd['honey'], defaults={'type': Ingredient.TYPE_HONEY}
-        )
-        RecipeIngredient.objects.update_or_create(
-            recipe=self.object, order=0,
-            defaults={'ingredient': honey_obj, 'quantity': f"{cd['honey_quantity']} lbs"}
-        )
-
-        water_obj, _ = Ingredient.objects.get_or_create(
-            name=cd['water'], defaults={'type': Ingredient.TYPE_ADDITIVE}
-        )
-        RecipeIngredient.objects.update_or_create(
-            recipe=self.object, order=1,
-            defaults={'ingredient': water_obj, 'quantity': f"{cd['water_quantity']} gal"}
-        )
-
-        yeast_obj, _ = Ingredient.objects.get_or_create(
-            name=cd['yeast'], defaults={'type': Ingredient.TYPE_YEAST}
-        )
-        RecipeIngredient.objects.update_or_create(
-            recipe=self.object, order=2,
-            defaults={'ingredient': yeast_obj, 'quantity': cd['yeast_quantity']}
-        )
+        primaries = []
+        for slot in RecipeForm.PRIMARY_SLOTS:
+            quantity_field = f'{slot}_quantity'
+            if slot in self.primary_rows:
+                row, _ = self.primary_rows[slot]
+                # Only rewrite what was edited, so stored text is preserved.
+                if slot in form.changed_data:
+                    row.ingredient = _primary_ingredient(slot, cd[slot])
+                if quantity_field in form.changed_data:
+                    row.quantity = _primary_quantity(slot, cd[quantity_field])
+                row.save()
+            elif cd[slot]:
+                row = RecipeIngredient.objects.create(
+                    recipe=self.object,
+                    ingredient=_primary_ingredient(slot, cd[slot]),
+                    quantity=_primary_quantity(slot, cd[quantity_field]),
+                )
+            else:
+                continue
+            primaries.append(row)
+        return primaries
 
 
 class RecipeDeleteView(LoginRequiredMixin, DeleteView):
