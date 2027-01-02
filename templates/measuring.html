@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Measuring Guides{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Measuring Guides</h1>
+</div>
+
+<div class="card">
+  <ul>
+    <li><a href="#hydrometer">Hydrometer</a></li>
+    <li><a href="#refractometer">Refractometer</a></li>
+    <li><a href="#thermometer">Thermometer</a></li>
+    <li><a href="#ph">pH meter or strips</a></li>
+    <li><a href="#acid">Acid test kit (TA)</a></li>
+    <li><a href="#brix-vs-gravity">Brix vs. gravity</a></li>
+  </ul>
+</div>
+
+<h2 id="hydrometer">Reading a Hydrometer</h2>
+<div class="card">
+  <h3>1. Draw a clean sample</h3>
+  <p>Sanitize the hydrometer, the test jar and whatever you draw the sample with.
+     Pull the sample out of the fermenter without contaminating the batch.</p>
+</div>
+
+<div class="card">
+  <h3>2. Degas and float it</h3>
+  <p>Degas the sample, then give the hydrometer a spin to shed bubbles. Bubbles
+     clinging to it make it read high. Make sure it floats freely and is not
+     touching the sides of the jar.</p>
+</div>
+
+<div class="card">
+  <h3>3. Read at eye level</h3>
+  <p>Read the scale at the flat surface of the liquid. Ignore the meniscus, the
+     edge that curves up the glass and the hydrometer stem.</p>
+  <svg viewBox="0 0 320 180" role="img" aria-labelledby="meniscus-title"
+       style="display:block;width:100%;max-width:320px;margin-top:0.75rem;color:inherit;">
+    <title id="meniscus-title">Read at the flat liquid surface, not the top of the meniscus</title>
+    <!-- jar -->
+    <path d="M50 15 V165 H170 V15" fill="none" stroke="currentColor" stroke-width="3"/>
+    <!-- liquid, curving up the glass and the stem -->
+    <path d="M52 72 Q55 90 70 90 H86 Q101 90 103 72 H117 Q119 90 134 90 H150 Q165 90 168 72 V163 H52 Z"
+          fill="#f59e0b" fill-opacity="0.35"/>
+    <!-- hydrometer stem -->
+    <rect x="103" y="25" width="14" height="135" rx="7" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M103 45 H111 M103 60 H108 M103 75 H111 M103 90 H108 M103 105 H111" stroke="currentColor"/>
+    <!-- correct reading line -->
+    <line x1="70" y1="90" x2="195" y2="90" stroke="#16a34a" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="200" y="94" font-size="13" fill="currentColor">Read here</text>
+    <line x1="120" y1="72" x2="195" y2="65" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="200" y="68" font-size="13" fill="currentColor">Not here</text>
+  </svg>
+</div>
+
+<div class="card">
+  <h3>4. Correct for temperature</h3>
+  <p>Check the calibration temperature of your hydrometer, usually 60°F or 68°F
+     (printed on its paper scale or in its instructions). Samples warmer than
+     that read low, and colder samples read high.</p>
+</div>
+
+<div class="card">
+  <h3>5. Record OG and FG</h3>
+  <p>Record the original gravity (OG) before pitching the yeast. Record the final
+     gravity (FG) when two readings taken several days apart match.</p>
+</div>
+
+<div class="card">
+  <h3>6. Check the calibration</h3>
+  <p>Float the hydrometer in distilled water at its calibration temperature. It
+     should read 1.000. If it does not, apply the difference as an offset to your
+     readings. For example, if water reads 1.002, subtract 0.002.</p>
+</div>
+<h2 id="refractometer">Refractometer</h2>
+<p>Measures sugar from a few drops, in °Bx.</p>
+<div class="card">
+  <h3>1. Calibrate</h3>
+  <p>Put distilled water on the prism and set the scale to 0 °Bx with the adjustment screw.</p>
+</div>
+
+<div class="card">
+  <h3>2. Sample</h3>
+  <p>Stir the must well first, since honey settles. Put two or three drops on the prism and close the cover so there are no bubbles.</p>
+</div>
+
+<div class="card">
+  <h3>3. Read</h3>
+  <p>Point it at a light and read where the blue area meets the white.</p>
+</div>
+
+<div class="card">
+  <h3>4. Mind the temperature</h3>
+  <p>Models with automatic temperature compensation (ATC) only correct within their stated range. Let the sample and the instrument reach room temperature.</p>
+</div>
+
+<div class="card">
+  <h3>5. Do not trust it once fermentation starts</h3>
+  <p>Alcohol bends light differently from water, so a raw reading shows more sugar than is really there. Use a hydrometer for FG, or run the original and current Brix through a refractometer correction calculator. Skål's Brix calculator does not make this correction.</p>
+</div>
+
+<div class="card">
+  <h3>6. Clean it</h3>
+  <p>Wipe the prism with a damp soft cloth and dry it. Do not dunk it.</p>
+</div>
+
+<h2 id="thermometer">Thermometer</h2>
+<p>Fermentation temperature affects yeast health and flavor.</p>
+<div class="card">
+  <h3>1. Measure the must</h3>
+  <p>Room temperature is not enough: active fermentation can run several degrees warmer. A stick-on strip or probe on the fermenter is handy.</p>
+</div>
+
+<div class="card">
+  <h3>2. Stay in your yeast's range</h3>
+  <p>Check the Yeast Reference. Skål warns when the latest logged temperature is above 80°F or below 58°F.</p>
+</div>
+
+<div class="card">
+  <h3>3. Check the calibration</h3>
+  <p>A probe in a glass of ice water should read 32°F.</p>
+</div>
+
+<h2 id="ph">pH meter or strips</h2>
+<p>Shows how acidic the must is to the yeast.</p>
+<div class="card">
+  <h3>1. Calibrate a meter</h3>
+  <p>Use pH 7.00 and 4.01 buffer solutions, following the meter's instructions.</p>
+</div>
+
+<div class="card">
+  <h3>2. Measure</h3>
+  <p>Rinse the probe, dip it in a degassed sample and wait for the number to settle. Strips are cheaper but much less precise.</p>
+</div>
+
+<div class="card">
+  <h3>3. Read the result</h3>
+  <p>Mead has little natural buffering, so pH can drop quickly early in fermentation. Around 3.5 to 4.0 is comfortable; below about 3.0 yeast can stall.</p>
+</div>
+
+<div class="card">
+  <h3>4. Store it wet</h3>
+  <p>Keep the probe in storage solution, never in distilled water.</p>
+</div>
+
+<h2 id="acid">Acid test kit (TA)</h2>
+<p>Titratable acidity is how much acid you taste, which pH does not tell you.</p>
+<div class="card">
+  <h3>1. Sample</h3>
+  <p>Degas the sample, because dissolved CO2 reads as acid. Measure the amount your kit calls for.</p>
+</div>
+
+<div class="card">
+  <h3>2. Titrate</h3>
+  <p>Add the indicator, then add sodium hydroxide a little at a time, swirling, until the color change holds.</p>
+</div>
+
+<div class="card">
+  <h3>3. Calculate</h3>
+  <p>Use your kit's formula. Results are usually given as grams per liter of tartaric acid.</p>
+</div>
+
+<div class="card">
+  <h3>4. Adjust to taste</h3>
+  <p>Do this after fermentation, in small steps, tasting as you go.</p>
+</div>
+
+<h2 id="brix-vs-gravity">Brix vs. gravity</h2>
+<p>Both measure how much is dissolved in your must, on different scales.</p>
+<div class="card">
+  <h3>What they are</h3>
+  <p>Specific gravity (SG) is the density of the liquid compared with water, so water is 1.000. Brix (°Bx) is the percentage of sugar by weight: 20 °Bx is about 20 g of sugar in 100 g of liquid.</p>
+</div>
+
+<div class="card">
+  <h3>Converting</h3>
+  <p>As a rough guide, SG points are about Brix × 4, so 20 °Bx is about 1.080 (more precisely 1.083). The Calculators convert between them.</p>
+</div>
+
+<div class="card">
+  <h3>Use gravity when</h3>
+  <p>You need FG, ABV or a stall check, or are following a recipe written in SG. Read it with a hydrometer. Skål records OG and FG as gravity.</p>
+</div>
+
+<div class="card">
+  <h3>Use Brix when</h3>
+  <p>You want a quick starting reading from a few drops, or are working out nutrient additions such as TOSNA. Read it with a refractometer.</p>
+</div>
+{% endblock %}

@@ -51,9 +51,15 @@
       </a>
     </li>
     <li>
-      <a href="{% url 'hydrometer' %}" {% if request.resolver_match.url_name == 'hydrometer' %}aria-current="page"{% endif %}>
+      <a href="{% url 'making_mead' %}" {% if request.resolver_match.url_name == 'making_mead' %}aria-current="page"{% endif %}>
+        <span class="nav-icon">🍯</span>
+        <span class="nav-label">Making Mead</span>
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'measuring' %}" {% if request.resolver_match.url_name == 'measuring' %}aria-current="page"{% endif %}>
         <span class="nav-icon">🌡️</span>
-        <span class="nav-label">Hydrometer</span>
+        <span class="nav-label">Measuring</span>
       </a>
     </li>
     {% if ai_enabled %}

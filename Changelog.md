@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [2.4.1] - 2027-01-01
+
+### Added
+
+* **How to Make Mead** (web and Android): a basic, non-technical guide to the process.
+* **Measuring Guides** (web and Android): refractometer, thermometer, pH meter and acid test kit, plus when to use Brix or gravity.
+
+### Changed
+
+* The hydrometer guide is now part of Measuring Guides. `/hydrometer/` redirects to `/measuring/`.
+
+---
+
 ## [2.4.0] - 2026-12-30
 
 ### Added
