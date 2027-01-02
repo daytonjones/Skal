@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.decorators import login_required
 from django.urls import path, include, re_path
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, RedirectView
 from django.conf import settings
 from django.views.static import serve
 
@@ -17,10 +17,16 @@ urlpatterns = [
     path("about/", TemplateView.as_view(template_name="about.html"), name="about"),
 
     path(
-        "hydrometer/",
-        login_required(TemplateView.as_view(template_name="hydrometer.html")),
-        name="hydrometer",
+        "making-mead/",
+        login_required(TemplateView.as_view(template_name="making_mead.html")),
+        name="making_mead",
     ),
+    path(
+        "measuring/",
+        login_required(TemplateView.as_view(template_name="measuring.html")),
+        name="measuring",
+    ),
+    path("hydrometer/", RedirectView.as_view(pattern_name="measuring")),
 
     path("yeast/", YeastListView.as_view(), name="yeast"),
     path("cellar/", CellarView.as_view(), name="cellar"),
